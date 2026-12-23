@@ -1,4 +1,5 @@
-name: WorldMap AI Ultra Build
+
+name: WorldMap AI Ultra Complete Build
 
 on:
   workflow_dispatch:
@@ -25,11 +26,37 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Android APK
-        run: gradle assembleDebug
+      - name: Extract Complete Project ZIP
+        run: |
+          mkdir -p "$RUNNER_TEMP/worldmap-project"
+          unzip -q "$GITHUB_WORKSPACE/WorldMapAIUltra_Complete_7_Phases_Project.zip" -d "$RUNNER_TEMP/worldmap-project"
 
-      - name: Upload APK
+          PROJECT_DIR=$(find "$RUNNER_TEMP/worldmap-project" -name settings.gradle.kts -printf '%h\n' | head -n 1)
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "ERROR: settings.gradle.kts not found in ZIP"
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Build Complete Android APK
+        run: |
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
+
+          APK=$(find "$PROJECT_DIR/app/build/outputs/apk/debug" -name '*.apk' | head -n 1)
+
+          if [ -z "$APK" ]; then
+            echo "ERROR: APK not generated"
+            exit 1
+          fi
+
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+
+      - name: Upload Complete APK
         uses: actions/upload-artifact@v4
         with:
-          name: WorldMapAIUltra-APK
-          path: app/build/outputs/apk/debug/*.apk
+          name: WorldMapAIUltra-Complete-APK
+          path: ${{ env.APK_PATH }}
+          if-no-files-found: error
